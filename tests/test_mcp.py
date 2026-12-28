@@ -194,7 +194,14 @@ messages
 
 async def test_public_tools(client: Client) -> None:
     listing = await client.list_tools()
-    assert {tool.name for tool in listing.tools} == {"search", "execute"}
+    tools = {tool.name: tool for tool in listing.tools}
+    assert tools.keys() == {"search", "execute"}
+    for name, parameters in (("search", {"query", "limit"}), ("execute", {"code"})):
+        tool = tools[name]
+        assert tool.description is not None
+        fields = tool.input_schema["properties"]
+        assert fields.keys() == parameters
+        assert all(field["description"] for field in fields.values())
 
 
 async def test_progressive_discovery(client: Client) -> None:

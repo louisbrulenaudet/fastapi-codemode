@@ -1,7 +1,7 @@
 [project]
 name = "fastapi-codemode"
 version = "0.1.0"
-description = "Discover and compose typed tools in sandboxed Python over MCP."
+description = "A FastAPI MCP server that lets agents combine tool calls in sandboxed Python and return just the result."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

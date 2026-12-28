@@ -5,8 +5,16 @@ from pydantic import BaseModel, Field, JsonValue, StringConstraints
 DEFAULT_LIMIT = 5
 MAX_RESULTS = 10
 
-Query = Annotated[str, Field(max_length=128)]
-Limit = Annotated[int, Field(ge=1, le=MAX_RESULTS)]
+Query = Annotated[
+    str,
+    Field(
+        max_length=128,
+        description="Keywords or an exact function name. Omit to browse alphabetically.",
+    ),
+]
+Limit = Annotated[
+    int, Field(ge=1, le=MAX_RESULTS, description="Maximum number of schemas to return.")
+]
 ToolName = Annotated[str, Field(max_length=64, pattern=r"^[a-z][a-z0-9_]*$")]
 Description = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=512)
