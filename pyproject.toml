@@ -1,0 +1,141 @@
+[project]
+name = "fastapi-codemode"
+version = "0.1.0"
+description = "Discover and compose typed tools in sandboxed Python over MCP."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "anyio>=4.16,<5",
+    "fastapi[mcp]>=0.169.1,<0.170",
+    "fastmcp-slim[server]>=4.2.11,<5",
+    "pydantic>=2.14.4,<3",
+    "pydantic-monty>=1.7,<2",
+    "uvicorn>=0.58,<1",
+]
+
+[dependency-groups]
+dev = [
+    { include-group = "test" },
+    "ruff>=0.17.8,<0.18",
+    "ty>=1.5,<2",
+]
+test = [
+    "httpx2>=2.18.2,<3",
+    "hypothesis>=6.179,<7",
+    "mcp>=2.4.1,<3",
+    "pytest>=9.2,<10",
+    "pytest-cov>=7.1,<8",
+]
+mutation = ["mutmut>=3.10,<4"]
+fuzz = ["hypofuzz>=26.12.1,<27"]
+
+[tool.uv]
+required-version = ">=0.13.1"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config --import-mode=importlib"
+filterwarnings = ["error"]
+xfail_strict = true
+
+[tool.coverage.run]
+branch = true
+source = ["app"]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
+
+[tool.mutmut]
+source_paths = ["app/"]
+only_mutate = ["app/catalog.py"]
+pytest_add_cli_args_test_selection = ["tests/test_catalog.py"]
+
+[tool.ruff]
+output-format = "concise"
+required-version = ">=0.17.8"
+target-version = "py312"
+line-length = 88
+extend-exclude = ["htmlcov", "mutants", ".mutmut"]
+force-exclude = true
+
+[tool.ruff.format]
+line-ending = "lf"
+docstring-code-format = true
+
+[tool.ruff.lint]
+select = [
+    "A", "ANN", "ARG", "ASYNC", "B", "BLE", "C4", "C90", "D", "DTZ",
+    "E", "F", "FAST", "FLY", "FURB", "G", "I", "INP", "ISC", "LOG",
+    "N", "PERF", "PGH", "PIE", "PL", "PT", "PTH", "RET", "RSE", "RUF",
+    "S", "SIM", "SLF", "T10", "T20", "TID", "TRY", "UP", "W",
+]
+ignore = [
+    "D100", "D104", "D107",
+    "E501", "W191", "E111", "E114", "E117", "D206", "D300", "ISC001", "ISC002",
+    "TRY003",  # Allow descriptive messages at the raise site.
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D103", "INP001", "PLR2004", "S101"]
+"examples/**" = ["INP001", "T201"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+combine-as-imports = true
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 7
+max-branches = 12
+max-statements = 50
+
+[tool.ruff.lint.pep8-naming]
+classmethod-decorators = ["pydantic.field_validator"]
+
+[tool.ty.environment]
+python = ".venv"
+root = ["."]
+python-version = "3.12"
+
+[tool.ty.src]
+include = ["app", "examples", "tests"]
+exclude = ["mutants", ".mutmut"]
+
+[tool.ty.terminal]
+output-format = "concise"
+error-on-warning = true
+
+[tool.ty.analysis]
+respect-type-ignore-comments = false
+
+[tool.ty.rules]
+blanket-ignore-comment = "error"
+disjoint-cast = "error"
+division-by-zero = "error"
+dynamic-function-decorator-return = "error"
+invalid-legacy-positional-parameter = "error"
+mismatched-enum-name = "error"
+mismatched-namedtuple-name = "error"
+mismatched-sentinel-name = "error"
+missing-override-decorator = "error"
+missing-type-argument = "error"
+non-exhaustive-match = "error"
+possibly-missing-attribute = "error"
+possibly-missing-import = "error"
+possibly-unresolved-reference = "error"
+redundant-condition-strict = "error"
+truthiness-test-of-none-union = "error"
+unsound-assignment = "error"
+unsound-return = "error"
+unsound-yield = "error"
+unsupported-dynamic-base = "error"

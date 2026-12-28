@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      mutation:
+        description: Run catalog mutation tests
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
+jobs:
+  checks:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13", "3.14", "3.15"]
+    env:
+      PYTHON_VERSION: ${{ matrix.python }}
+    steps:
+      - &checkout
+        name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - &setup-uv
+        name: Set up uv and Python
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.14.0"
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache-dependency-glob: uv.lock
+          cache-suffix: ${{ env.PYTHON_VERSION }}
+          save-cache: ${{ github.event_name == 'push' }}
+
+      - name: Install locked dependencies
+        env:
+          GROUP: ${{ matrix.python == '3.14' && 'dev' || 'test' }}
+        run: uv sync --locked --no-default-groups --group "$GROUP"
+
+      - parallel:
+          - name: Run tests with branch coverage
+            run: uv run --no-sync pytest --cov
+
+          - name: Check formatting
+            if: matrix.python == '3.14'
+            run: uv run --no-sync ruff format --check --output-format github
+
+          - name: Lint
+            if: matrix.python == '3.14'
+            run: uv run --no-sync ruff check --output-format github
+
+          - name: Type check
+            if: matrix.python == '3.14'
+            run: uv run --no-sync ty check --output-format github
+
+  mutation:
+    name: Catalog mutation tests
+    if: inputs.mutation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      PYTHON_VERSION: "3.14"
+    steps:
+      - *checkout
+      - *setup-uv
+      - name: Run mutation tests
+        run: |
+          uv sync --locked --no-default-groups --group test --group mutation
+          uv run --no-sync mutmut run --max-children 2
+          uv run --no-sync mutmut results
+
+  security:
+    name: Workflow security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - *checkout
+
+      - name: Audit GitHub Actions with zizmor
+        uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+        with:
+          version: "1.33.1"
+          advanced-security: false
+          annotations: true

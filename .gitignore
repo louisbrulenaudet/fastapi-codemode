@@ -49,6 +49,8 @@ coverage.xml
 *.py.cover
 *.lcov
 .hypothesis/
+.mutmut/
+mutants/
 .pytest_cache/
 cover/
 
