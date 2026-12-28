@@ -11,6 +11,7 @@ from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 from pydantic_monty import AsyncMonty
 
+from app import sandbox
 from app.callbacks import tool_scope
 from app.catalog import Catalog
 from app.main import app
@@ -129,8 +130,10 @@ async def test_cancellation_is_local_to_one_execution(tools: Catalog) -> None:
 
 @pytest.mark.parametrize("code", ["slow()\n1", "await slow()"])
 async def test_unfinished_calls_are_cancelled(
-    client: Client, tools: Catalog, code: str
+    client: Client, tools: Catalog, code: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    deadline = asyncio.timeout(3)
+    monkeypatch.setattr(sandbox, "timeout", lambda _: deadline)
     started = asyncio.Event()
     stopped = asyncio.Event()
 
@@ -139,12 +142,15 @@ async def test_unfinished_calls_are_cancelled(
         """Wait until cancelled."""
         started.set()
         try:
+            if code == "await slow()":
+                deadline.reschedule(0)
             await asyncio.Event().wait()
         finally:
             stopped.set()
 
     result = await client.call_tool("execute", {"code": code})
     if code == "await slow()":
+        assert deadline.expired()
         assert result.is_error
         assert "timed out" in str(result.content)
         assert started.is_set()
@@ -239,13 +245,22 @@ prices = [unit_price(p) for p in ["tea", "coffee"]]
         ("'é' * 9000", "exceeds"),
         ("[unit_price('tea') for _ in range(50)]", "suspension limit"),
         ("[0] * 10000000", "MemoryError"),
-        ("while True: pass", "TimeoutError"),
     ],
 )
 async def test_tool_error(client: Client, code: str, reason: str) -> None:
     response = await client.call_tool("execute", {"code": code})
     assert response.is_error
     assert reason in str(response.content)
+
+
+async def test_interpreter_timeout(
+    client: Client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    limits = {**sandbox.LIMITS, "max_feed_duration_secs": 0.05}
+    monkeypatch.setattr(sandbox, "LIMITS", limits)
+    response = await client.call_tool("execute", {"code": "while True: pass"})
+    assert response.is_error
+    assert "TimeoutError" in str(response.content)
 
 
 async def test_input_limits(client: Client) -> None:

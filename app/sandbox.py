@@ -1,5 +1,5 @@
-import asyncio
 import json
+from asyncio import timeout
 
 from fastmcp.exceptions import ToolError
 from pydantic_monty import (
@@ -59,7 +59,7 @@ async def run_code(pool: AsyncMonty, code: str) -> ExecutionResult:
             external_modules={"codemode": CODEMODE},
         )
 
-        async with asyncio.timeout(3), checkout as session, tool_scope():
+        async with timeout(3), checkout as session, tool_scope():
             value = await session.feed_run(
                 code,
                 external_lookup=catalog.functions,

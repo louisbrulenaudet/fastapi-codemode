@@ -54,7 +54,7 @@ jobs:
 
       - parallel:
           - name: Run tests with branch coverage
-            run: uv run --no-sync pytest --cov
+            run: uv run --no-sync pytest --cov --durations=5
 
           - name: Check formatting
             if: matrix.python == '3.14'

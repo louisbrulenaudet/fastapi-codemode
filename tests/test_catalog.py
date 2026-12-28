@@ -257,8 +257,9 @@ def test_ranking_matches_full_scan_after_registration() -> None:
             tools.prepare_search()
 
         for query in ("start stop 69", "stop fast batch", "fast slow", "batch 69"):
+            words = query.split()
             ranked = sorted(
-                (-sum(row.get(word, 0) for word in query.split()), key)
+                (-sum(row.get(word, 0) for word in words), key)
                 for key, row in weights.items()
             )
             expected = [key for score, key in ranked if score]
@@ -299,7 +300,7 @@ def test_search_limit_preserves_order(words: list[str], limit: int) -> None:
     assert all(name in catalog.functions for name in names)
 
 
-@given(quantity=st.integers(min_value=1, max_value=100))
-def test_pricing(quantity: int) -> None:
-    assert line_total(unit_price("tea"), quantity) == 225 * quantity
-    assert line_total(unit_price("coffee"), quantity) == 350 * quantity
+def test_pricing() -> None:
+    for quantity in range(1, 101):
+        assert line_total(unit_price("tea"), quantity) == 225 * quantity
+        assert line_total(unit_price("coffee"), quantity) == 350 * quantity
